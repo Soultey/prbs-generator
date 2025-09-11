@@ -2,17 +2,28 @@ import random
 
 class NoisyChannel:
     """
-    Simulates a transmission channel with configurable noise: random bit errors,
-    jitter (random bit reordering), and delay (fixed zeros/random bits inserted).
+    Simulates a digital communication channel introducing configurable noise impairments:
+    random bit errors (flips), jitter (local random bit reordering), and delay (bit padding).
+    
+    This is useful for testing the robustness of communication systems such as SERDES links 
+    to real-world channel imperfections and timing uncertainties.
+    
+    Attributes:
+        bit_error_rate (float): Probability that any transmitted bit is flipped (0.0 to 1.0).
+        jitter_max (int): Maximum size of local jitter window within which bits may be rearranged.
+        delay_bits (int): Number of padding bits inserted at the start of the output sequence.
+        delay_mode (str): Method of delay bit insertion; either 'zeros' or random bits.
     """
 
     def __init__(self, bit_error_rate=0.0, jitter_max=0, delay_bits=0, delay_mode="zeros"):
         """
+        Initialize the noisy channel with specific noise characteristics.
+        
         Args:
-            bit_error_rate (float): Probability (0.0 to 1.0) a bit is flipped.
-            jitter_max (int): Maximum window size of local jitter (bit swaps).
-            delay_bits (int): Number of bits to add as delay.
-            delay_mode (str): 'zeros' or 'random' bits for delay padding.
+            bit_error_rate (float): Probability (0.0 to 1.0) that a bit is flipped.
+            jitter_max (int): Maximum size of local jitter window (minimum no jitter).
+            delay_bits (int): Number of bits to insert as delay padding at the start.
+            delay_mode (str): Padding bit value mode; 'zeros' or 'random' bits.
         """
         self.bit_error_rate = bit_error_rate
         self.jitter_max = jitter_max
@@ -21,21 +32,27 @@ class NoisyChannel:
 
     def transmit(self, input_sequence):
         """
-        Simulate passing a bit sequence through the noisy channel.
-
+        Simulate transmitting a bit sequence through the noisy channel.
+        
+        This applies noise impairments in the following order:
+        1. Random bit errors according to bit_error_rate.
+        2. Jitter by randomly shuffling bits within fixed-size windows.
+        3. Delay by prepending delay bits per delay_mode.
+        
         Args:
-            input_sequence (list/int/iterable): Sequence of bits (0 or 1).
+            input_sequence (iterable): Sequence of bits (0 or 1) to transmit.
+            
         Returns:
-            list: Output sequence with noise, jitter, and delay applied.
+            list[int]: Output sequence after noise, jitter, and delay applied.
         """
-        # 1. Bit errors: flip bits by probability
+        # 1. Bit errors: randomly flip bits with specified probability
         sequence = []
         for bit in input_sequence:
             if random.random() < self.bit_error_rate:
-                bit = 1 - bit  # flip
+                bit = 1 - bit
             sequence.append(bit)
 
-        # 2. Jitter: randomly swap local bits in the window of size jitter_max
+        # 2. Jitter: apply local bit reordering if jitter window > 1
         if self.jitter_max > 1:
             jittered = []
             i = 0
@@ -46,25 +63,12 @@ class NoisyChannel:
                 i += self.jitter_max
             sequence = jittered[:len(sequence)]
 
-        # 3. Delay: pad at start or end
+        # 3. Delay: prepend padding bits according to delay_mode
         if self.delay_bits > 0:
             if self.delay_mode == "random":
                 delay = [random.randint(0, 1) for _ in range(self.delay_bits)]
             else:
-                delay = [0 for _ in range(self.delay_bits)]
-            # For this example: pad delay bits at START
+                delay = [0] * self.delay_bits
             sequence = delay + sequence
 
         return sequence
-
-# Example usage
-# if __name__ == "__main__":
-#     from prbs_generator import PRBSGenerator
-
-#     prbs = PRBSGenerator(poly_type='PRBS7', seed=0x7F, length=20)
-#     original_seq = list(prbs.generate())
-#     print("Original: ", original_seq)
-
-#     channel = NoisyChannel(bit_error_rate=0.1, jitter_max=3, delay_bits=5, delay_mode="random")
-#     received_seq = channel.transmit(original_seq)
-#     print("Received: ", received_seq)
