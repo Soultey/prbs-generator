@@ -121,10 +121,10 @@ General guidelines:
 
 ## Author
 
-Alexander [Your Last Name]
+Alexander Gibbison
 
 Contact: alexander@example.com  
-GitHub: [YourGitHubUsername]
+GitHub: Soultey
 
 ---
 
