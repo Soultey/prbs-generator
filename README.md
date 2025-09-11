@@ -40,7 +40,7 @@ It is designed to aid engineers in validating and characterizing SERDES links an
 
 1. Clone this repository:
    ```
-   git clone https://github.com/Soultey/prbs-generator.git
+   git clone https://github.com/Soultey/SERDES_Characterization_Tool.git
    cd prbs-generator
    ```
 
